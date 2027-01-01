@@ -164,7 +164,7 @@ day, an approver), facts everyone in the house knows, and a ready-made
 morning brief, and `dvara keeps` for a backup of the house; and answers
 read aloud on this machine, after the words, for whoever wants to hear
 them, in their own voice or one for the answer's language — covered by
-1355 tests. The API is not stable.
+1413 tests. The API is not stable.
 
 ## The shape of it
 
@@ -1179,6 +1179,7 @@ POST /ask          {actor, tool, summary, arguments, timeout}  -> {approved, rea
 POST /phone/ready  {actor, wait, about}           -> {go, said}
 POST /notify       {actor, text}                 -> {sent, kept, failed, nowhere}
 POST /call         {actor, agent, tool, args, allow_tools, pictures?}  -> yantra.call.v1
+GET  /reading?actor=&name=                       -> {name, value, thing, read_at, state}
 POST /mail-login   {actor, ref}                  -> their mail login, from their Setu folder
 GET  /notices?channel=                           -> {notices: [{id, to, text, file, ...}]}
 GET  /web?actor=&after=N                         -> {lines, agents, busy, live, asks, holds}
@@ -1262,6 +1263,10 @@ several.
 runs by Yantra's rule, a tool that reads or the one call `allow_tools`
 grants word for word; no run is written and no allowance spent. 404 for
 a person watches are off for ([notes/56](notes/56-a-look-as-them.md)).
+`/reading` is the last value of one of Prahari's shared readings, as
+that person may see it (their own, then the house's): nothing is read
+again and no model is asked, so a voice puck can answer "what's the
+temperature outside?" at once. 404 when they have none by that name.
 `/mail-login` is the mailbox Prahari keeps open for someone: it runs
 `setu login mail:<account> --json` in their own Setu folder, with the
 key they unlocked it with, and answers with what Setu handed (Setu's

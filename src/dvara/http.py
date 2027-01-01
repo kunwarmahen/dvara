@@ -23,6 +23,7 @@ elsewhere. ``/phone/ready`` is the check before such a run that works
 the phone: in use, locked (its person asked to unlock it), asleep (woken),
 exactly as a phone schedule here is checked. ``/call`` runs one tool as a
 person with no model -- a watch's look, with their own accounts --
+``/reading`` says what one of Prahari's shared readings was last,
 and ``/mail-login`` hands the mailbox Prahari keeps open for them their
 mail login, from their own Setu folder.
 
@@ -469,6 +470,17 @@ def create_app(service: Service, *, token: str,
                                       came_by=came_by if isinstance(came_by, str) else None,
                                       label=label if isinstance(label, str) else "",
                                       pictures=body.get("pictures") is True)
+        except Refused as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+
+    @app.get("/reading")
+    async def reading(actor: str, name: str,
+                      authorization: str | None = Header(default=None)) -> dict:
+        """A shared reading of Prahari's as it was last read, for one person
+        (service.reading); 404 when they have none by that name."""
+        check(authorization)
+        try:
+            return await service.reading(actor=actor, name=name)
         except Refused as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from None
 

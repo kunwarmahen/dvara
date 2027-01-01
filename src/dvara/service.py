@@ -692,6 +692,29 @@ class Service:
                     await asyncio.to_thread(servers.shutdown)
         return as_json(called, needs=list(record.needs), busy=list(record.busy))
 
+    async def reading(self, *, actor: str, name: str) -> dict:
+        """One of Prahari's shared readings as it was last read, for this
+        person (``GET /reading``): Vaani's "what's the temperature outside?".
+
+        THE KEPT VALUE, NEVER A LOOK. It answers in a moment because nothing
+        is read again; ``read_at`` says how old it is, and the asker decides
+        whether that will do. Prahari decides who sees it (``--as``): their
+        own, then the house's. What it looks at stays out of the answer:
+        a weather address says where the house is."""
+        from dvara.seen import ask_json
+
+        self.refresh()
+        who = self.actors.get(actor)
+        if not self.watches_for(who.id):
+            raise Refused(f"watches are off for {actor} on this service")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name):
+            raise Refused("that isn't a reading's name")
+        card, trouble = await ask_json([self.prahari, "indriya", "get", name, "--as", who.id,
+                                        "--json"])
+        if trouble or not isinstance(card, dict):
+            raise Refused(trouble or f"Prahari has no reading {name}")
+        return {k: card.get(k) for k in ("name", "value", "thing", "read_at", "state")}
+
     async def mail_login(self, *, actor: str, ref: str) -> dict:
         """A person's mail login, for the mailbox Prahari keeps open for them
         (``POST /mail-login``).
