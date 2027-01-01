@@ -534,8 +534,9 @@ def create_app(service: Service, *, token: str,
     @app.post("/push/answer")
     async def push_answer(request: Request,
                           authorization: str | None = Header(default=None)) -> dict:
-        """Keep or Not now, pressed on a phone's ntfy notification (push.py):
-        ``{actor, agent, offer, word, mark}``. An offer of ``tap`` is a
+        """Keep or Not now, pressed on a notification, ntfy's (push.py) or the
+        home page's own (webpush.py, which sends ``via: page`` and shows the
+        answer itself): ``{actor, agent, offer, word, mark}``. An offer of ``tap`` is a
         routine's question answered (``/routines yes CODE``). Only a mark made for exactly
         those is taken; then it is the same word the page's button sends,
         in the person's page chat. An offer of ``remember:MARKS`` is a look
@@ -543,8 +544,15 @@ def create_app(service: Service, *, token: str,
         the page's buttons do, and the answer sent back to the phone."""
         check(authorization)
         body = await request.json()
-        if service.push is None or service.web is None:
+        if service.web is None or (service.push is None and service.webpush is None):
             raise HTTPException(status_code=404, detail="no push here")
+        by_page = body.get("via") == "page"
+
+        async def back(actor: str, said: str) -> None:
+            """The answer, back on the phone that pressed in the ntfy app."""
+            if service.push is not None and not by_page:
+                with suppress(Exception):
+                    await service.push.notice(service.push.topic(actor), said)
         from dvara.push import TAP, marked, tapped
         fields = [str(body.get(f) or "") for f in ("actor", "agent", "offer", "word")]
         if fields[2] == TAP and all(fields):
@@ -555,10 +563,9 @@ def create_app(service: Service, *, token: str,
                 raise HTTPException(status_code=403, detail="that button isn't one of ours")
             if service.vidhi is None:
                 raise HTTPException(status_code=404, detail="no routines here")
-            said = await service.routines.answer(actor, word, via="ntfy",
+            said = await service.routines.answer(actor, word, via="page" if by_page else "ntfy",
                                                  is_owner=actor == service.owner)
-            with suppress(Exception):    # the answer, back on the phone
-                await service.push.notice(service.push.topic(actor), said)
+            await back(actor, said)
             return {"said": said}
         if not all(fields) or not marked(service.state, *fields, body.get("mark") or ""):
             raise HTTPException(status_code=403, detail="that button isn't one of ours")
@@ -573,8 +580,7 @@ def create_app(service: Service, *, token: str,
                                                        keep=word == "keep")
             except (Refused, ConfigProblem) as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from None
-            with suppress(Exception):    # the answer, back on the phone
-                await service.push.notice(service.push.topic(actor), said)
+            await back(actor, said)
             return {"said": said}
         try:
             service.web.say(actor, agent, f"/skills {word} {offer}")
@@ -728,10 +734,54 @@ def create_app(service: Service, *, token: str,
     async def web_push(actor: str = "",
                        authorization: str | None = Header(default=None)) -> dict:
         """The person's own ntfy topic, for their page to show them how to
-        subscribe (push.py); ``topic`` None when there is no ntfy server."""
+        subscribe (push.py); ``topic`` None when there is no ntfy server.
+        ``key`` is what their browser subscribes with for notices of its own
+        (webpush.py), None without it; ``devices`` a mark for each that
+        already does, by which a browser knows its own."""
         check(authorization)
         web_for(actor)
-        return {"topic": service.push.topic(actor) if service.push else None}
+        there = service.webpush
+        return {"topic": service.push.topic(actor) if service.push else None,
+                "key": there.key() if there else None,
+                "devices": there.marks(actor) if there else []}
+
+    @app.post("/web/push/device")
+    async def web_push_device(request: Request,
+                              authorization: str | None = Header(default=None)) -> dict:
+        """Notices on in this browser: ``{actor, subscription, name}``, the
+        subscription as the browser gave it. A first notice goes at once, so
+        the person sees it work; if it can't, the device isn't kept."""
+        check(authorization)
+        body = await request.json()
+        web_for(body.get("actor"))
+        there, actor = service.webpush, body["actor"]
+        if there is None:
+            raise HTTPException(status_code=404, detail="no notices in a browser here")
+        from dvara.webpush import NotADevice
+        try:
+            await there.turn_on(actor, body.get("subscription"), str(body.get("name") or ""))
+        except NotADevice as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="couldn't send a first notice: "
+                                f"{exc}") from None
+        return {"devices": there.marks(actor)}
+
+    @app.post("/web/push/forget")
+    async def web_push_forget(request: Request,
+                              authorization: str | None = Header(default=None)) -> dict:
+        """Notices off: ``{actor, endpoint}`` for one browser, or every one of
+        theirs with no ``endpoint``. Takes someone no longer in the actors
+        file, whose devices must go too."""
+        check(authorization)
+        body = await request.json()
+        actor, endpoint = body.get("actor"), body.get("endpoint")
+        if not isinstance(actor, str) or not actor:
+            raise HTTPException(status_code=400, detail="missing: actor")
+        if endpoint is not None and not isinstance(endpoint, str):
+            raise HTTPException(status_code=400, detail="endpoint must be text")
+        there = service.webpush
+        return {"gone": there.forget(actor, endpoint or None) if there else 0}
 
     @app.post("/web/accounts-page")
     async def web_accounts_page(request: Request,

@@ -21,6 +21,7 @@ dvara = "dvara.cli:main"
 http = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
+    "cryptography>=42",        # notices sealed for a browser (webpush.py)
 ]
 # A package that needs a browser-road account (Amazon, X) gets its tools
 # from Yantra's browser side; without this they are offered and fail.

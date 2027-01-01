@@ -149,7 +149,7 @@ waits for them; and what an agent remembers about a person is filed
 under that person, in Yantra's own file or, with `--memory`, behind a
 key of their own; and while nobody is writing, a quiet conversation is
 looked back over and every sign-in checked daily, with notices reaching
-phones through the house's own ntfy; and the owner's files changed from
+phones through the house's own ntfy, or a browser with the page closed; and the owner's files changed from
 a page, each checked before it's written; and a turn watched while it
 runs on every channel, a job of several steps offered back as a skill
 the person keeps for themselves, and `/tools`, `/schedules`,
@@ -1109,6 +1109,17 @@ home page at `--ntfy-click`'s address, which hands it to `POST
 /push/answer`. Sarathi starts the server with `[dvara] ntfy = true`
 ([notes/40](notes/40-a-notice-on-their-phone.md)).
 
+**Notices in a browser, with the page closed.** With `--web`, a page can
+also ask its browser for notices, with no app and no ntfy (Web Push).
+Dvara keeps each browser that asked under its person, in
+`<state>/webpush.json`, and sends it every notice with the same buttons.
+A browser hears only through its maker's server (Google's, Mozilla's,
+Apple's or Microsoft's), so the words go encrypted for that one browser:
+the server in between sees when a notice came and its size. Nothing is
+sent anywhere until somebody turns it on. It needs the `http` extra's
+`cryptography`, and a page on https or on this computer, which is a
+browser's own rule ([notes/91](notes/91-a-notice-in-a-browser.md)).
+
 ### The owner's page
 
 `dvara page` shows your door in a browser. It's a separate process that
@@ -1194,7 +1205,9 @@ GET  /web/file?actor=&line=&n=                   -> a file a line carried
 GET  /web/spoken?actor=&line=                    -> that answer read aloud (WAV), made once
 GET  /web/steps?actor=&line=                     -> yantra.steps.v1 of that answer's own run, + said
 GET  /web/steps/export?actor=&line=              -> the same, as a file for a bug report (Markdown)
-GET  /web/push?actor=                            -> {topic}  (their ntfy topic, or null)
+GET  /web/push?actor=                            -> {topic, key, devices}  (their ntfy topic, or null; what a browser subscribes with; a mark for each that did)
+POST /web/push/device {actor, subscription, name?} -> {devices}  (notices on in this browser; a first one is sent, 502 and not kept if it can't be)
+POST /web/push/forget {actor, endpoint?}         -> {gone}  (off in that browser, or in all of theirs)
 POST /push/answer {actor, agent, offer, word, mark} -> {said}  (Keep / Not now on a phone, or a look back's Keep / No / Keep all when offer is remember:MARKS; 403 unless the mark is that offer's)
 POST /web/accounts-page  {actor}                 -> {url, said}  (as /accounts page)
 GET  /web/declined?actor=                        -> {declined: [newest first], waiting}
@@ -1811,6 +1824,7 @@ reads that person's key from `<state>/memory.json`
 | `remembering.py` | `/memory`, `/memory forget ID`, `/memory fix ID WORDS`, `/remember`: what is kept about a person, theirs to see and take back, or turn down for good; the look back at `/new` and what a turn noticed, listed and kept only on their word ([notes/38](notes/38-what-they-said-in-passing.md)); `/remember declined` and `/remember undo N`, and the page's `/web/declined`, to see and take back what they turned down ([notes/68](notes/68-what-you-turned-down.md)); a look back's notice carries the facts it listed, and the page's Keep and No answer them by their words (`POST /web/remember`), never a number that has moved ([notes/80](notes/80-one-menu-and-a-keep-button.md)), and Telegram's and a phone's buttons by a short mark of the words (`fact_mark`), one answer at a time for each person ([notes/81](notes/81-keep-on-every-road.md)); what the model kept on its own, named under the answer and by the look back ([notes/77](notes/77-kept-and-told.md)); the facts and guesses every conversation is told, listed with how sure (F1, B1) and turned down or put right by those numbers ([notes/86](notes/86-what-you-are-told.md)) |
 | `signins.py` | a sign-in that ran out, found by `setu check` once a day and told once to whoever can fix it ([notes/39](notes/39-while-nobody-is-writing.md)) |
 | `push.py` | ntfy on the house's own server: each person's unguessable topic, every notice posted to it; **Keep** / **Not now** on a skill offered, a mark per button in place of any key (`POST /push/answer`) ([notes/40](notes/40-a-notice-on-their-phone.md)); what a look back noticed as one notification per fact, each with **Keep** / **No** (and **Keep all**), one buzz for the lot, by the facts' marks ([notes/81](notes/81-keep-on-every-road.md)); a routine's question with its buttons, each marked for its person and words ([notes/83](notes/83-routines-from-the-chat.md)) |
+| `webpush.py` | notices in a browser with the page closed: who turned it on and where, each notice sealed for that one browser and posted to its maker's server only, with `push.py`'s buttons; a browser that is gone forgotten ([notes/91](notes/91-a-notice-in-a-browser.md)) |
 | `settings.py`, `tomledit.py` | `dvara settings`: people, rules and agents changed from a page, each checked by the code that reads it, the rest of the file kept byte for byte, the old one as `.bak` ([notes/41](notes/41-the-owners-files-from-a-page.md)) |
 | `unlocked.py` | `/lock`, `/unlock`: the passphrase to Setu only, the key held in memory for the days asked, sealed again when they are up ([notes/21](notes/21-a-passphrase-only-they-know.md)) |
 | `roster.py` | agents resolved by NAME from one owner-controlled root |
@@ -1827,7 +1841,7 @@ reads that person's key from `<state>/memory.json`
 | `holds.py` | turns that stopped for an answer nobody gave, kept on disk until somebody does, and who may give it ([notes/16](notes/16-kept-for-when-you-are-back.md)) |
 | `runs.py` | every turn that happened, what it cost, which tools it called and what decided each one ([notes/08](notes/08-what-the-turn-actually-did.md), [notes/10](notes/10-what-decided-this.md)), which held turn it carried on ([notes/16](notes/16-kept-for-when-you-are-back.md)), which conversations a program started ([notes/24](notes/24-a-conversation-nobody-will-continue.md)), how many turns had no price ([notes/29](notes/29-the-owners-page.md)), which way each came in ([notes/36](notes/36-which-way-it-came-in.md)), and what the model kept about the person ([notes/77](notes/77-kept-and-told.md)) |
 | `cases.py` | a bad turn -> a `[[case]]` in that package's gate ([notes/04](notes/04-the-failure-loop.md)), asserting the trajectory it took ([notes/08](notes/08-what-the-turn-actually-did.md)) |
-| `http.py` | thirty-seven endpoints and a bearer token (`[http]` extra); `/ask` for a run that isn't Dvara's ([notes/35](notes/35-a-question-for-a-run-that-is-not-ours.md)); `/message` streamed as NDJSON when asked ([notes/42](notes/42-seeing-the-work.md)); `if_late` sends a hung-up caller's answer to its person ([notes/76](notes/76-an-answer-written-to-nobody.md)); `/notify` with `taps`, slash words only, drawn as buttons ([notes/83](notes/83-routines-from-the-chat.md)) |
+| `http.py` | forty-one endpoints and a bearer token (`[http]` extra); `/ask` for a run that isn't Dvara's ([notes/35](notes/35-a-question-for-a-run-that-is-not-ours.md)); `/message` streamed as NDJSON when asked ([notes/42](notes/42-seeing-the-work.md)); `if_late` sends a hung-up caller's answer to its person ([notes/76](notes/76-an-answer-written-to-nobody.md)); `/notify` with `taps`, slash words only, drawn as buttons ([notes/83](notes/83-routines-from-the-chat.md)) |
 | `watch.py` | a turn watched while it runs: its words, each step as a line, never what a tool read; a watcher that breaks is dropped, never the turn ([notes/42](notes/42-seeing-the-work.md)) |
 | `learning.py` | Yantra's learner behind the answer, asking nobody; offers kept per person per agent; `/learn` (a look asked for now); `/learn start|watch|done|stop|clear`, a lesson kept on disk per person per agent, no look halfway ([notes/49](notes/49-a-job-taught-step-by-step.md)); `/skills`, `/skills keep|drop|forget`, a kept skill in the keeper's own folder; an agent sees only its package's skills and its person's own, never the computer's ([notes/42](notes/42-seeing-the-work.md)) |
 | `toolbox.py` | every tool an agent could be given, for the settings page's checkboxes: Yantra's built-ins, `send_file`, and Samay's, Prahari's and Sparsh's families filled in from what turns met ([notes/43](notes/43-a-box-for-each-tool.md)) |

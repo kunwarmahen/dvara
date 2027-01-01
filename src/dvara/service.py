@@ -92,6 +92,7 @@ from contextlib import asynccontextmanager, nullcontext
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -438,6 +439,13 @@ class Service:
             from dvara.web import KIND, WebBook, WebChannel
             self.web = WebChannel(self, WebBook(self.state / "web.sqlite3"))
             self.notices.route(KIND, self.web.notice)
+        #: Browsers that asked for notices on the home page (webpush.py):
+        #: with the web channel, and the library that seals the words.
+        self.webpush = None
+        if web and find_spec("cryptography") is not None:
+            from dvara.webpush import KIND as WEBPUSH, WebPush
+            self.webpush = WebPush(self.state)
+            self.notices.route(WEBPUSH, self.webpush.notice)
         #: ntfy on the house's own server (push.py), when the owner gave
         #: one: every person's notices posted to their own topic.
         self.push = None
@@ -852,7 +860,8 @@ class Service:
         """Where a notice for ``who`` goes: their channels, the web
         channel's lines when it is on (web.py), and their ntfy topic when
         there is a server (push.py) -- every person has those two, with no
-        line in the actors file."""
+        line in the actors file -- and the browsers they turned notices on
+        in (webpush.py), when there are any."""
         reach = who.reach()
         if self.web is not None:
             from dvara.web import KIND
@@ -860,6 +869,9 @@ class Service:
         if self.push is not None:
             from dvara.push import KIND as PUSH
             reach += ((PUSH, self.push.topic(who.id)),)
+        if self.webpush is not None and self.webpush.devices(who.id):
+            from dvara.webpush import KIND as WEBPUSH
+            reach += ((WEBPUSH, who.id),)
         return reach
 
     # ---- the verb ----------------------------------------------------------

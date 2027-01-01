@@ -1738,7 +1738,7 @@ Each person has their own topic, which nobody can guess:
 
 ```
 $ curl -H "Authorization: Bearer $DVARA_TOKEN" "localhost:8798/web/push?actor=owner"
-{"topic":"dvara-owner-4d9c1cb86bb148fa"}
+{"topic":"dvara-owner-4d9c1cb86bb148fa","key":"BP…","devices":[]}
 ```
 
 On the phone: install ntfy, press +, turn on *Use another server*, and
@@ -1751,7 +1751,18 @@ Server** to that same address before adding the topic. ntfy.sh learns
 only that a message came, never its words. You won't usually
 type any of this: with Sarathi, `sarathi dvara --ntfy` starts the server,
 and each person finds their server and topic under **Notices on this
-phone** on the home page.
+device** on the home page.
+
+**Without ntfy, in the browser itself.** The `key` above is for that: a
+page asks its browser for notices with it, and hands what the browser
+answers to `POST /web/push/device`. Dvara sends a first notice at once
+(*Notices will arrive here.*) and keeps the browser only if that worked.
+From then on a notice shows on that computer or phone with the page
+closed. Sarathi's home page has the button, under **Notices on this
+device**. Two limits are the browser's own: the page must be on https, or
+on the computer Dvara runs on; and notices pass through the browser
+maker's server, encrypted, so it can't read them
+([notes/91](notes/91-a-notice-in-a-browser.md)).
 
 With `--ntfy-click` set to the home page's address, a skill offered
 (§24) arrives with **Keep** and **Not now** under it. Press one on the
