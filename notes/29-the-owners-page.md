@@ -3,7 +3,8 @@
 *[Note 23](23-is-the-door-open.md) answered "is the door open?" in a
 terminal. [Note 08](08-what-the-turn-actually-did.md) gave every run its
 shape. This note puts both in a browser for the owner, and draws a line
-around whose words go on it.*
+around whose words go on it. The page's look is newer:
+[note 92](92-the-houses-look.md).*
 
 ## The problem, as you would meet it
 

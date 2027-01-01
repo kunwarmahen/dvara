@@ -22,6 +22,7 @@ one answer through dvara's real HTTP app, with a real turn waiting on it.
 from __future__ import annotations
 
 import json
+import re
 import stat
 from datetime import UTC, datetime, timedelta
 
@@ -29,6 +30,7 @@ import httpx
 import pytest
 from yantra import Usage
 
+from dvara import page
 from dvara.cli import main
 from dvara.errors import ConfigProblem
 from dvara.page import ENV_TOKEN, TOKEN_FILE, Api, Door, PageServer, page_token
@@ -161,6 +163,73 @@ def test_no_other_site_may_frame_it_or_run_a_script_in_it(served):
     policy = get(served, "/", token=None).headers["content-security-policy"]
     assert "frame-ancestors 'self'" in policy and "unsafe-inline" not in policy
     assert "access-control-allow-origin" not in get(served, "/api/status").headers
+
+
+def test_everything_the_page_names_is_served_from_here(served):
+    # Its look, its menu and its fonts are this program's own files:
+    # nothing is fetched from anywhere else, and nothing else is served.
+    html = get(served, "/", token=None).text
+    named = (re.findall(r'(?:href|src)="([^"#]+)"', html)
+             + re.findall(r'url\("([^"]+)"\)', get(served, "/house.css", token=None).text))
+    assert {"house.css", "page.css", "house.js", "page.js", "favicon.svg",
+            "fonts/mulish.woff2"} <= set(named)
+    assert not [n for n in named if "//" in n]
+    for name in named:
+        res = get(served, "/" + name, token=None)
+        assert res.status_code == 200 and res.content
+        if name.endswith(".woff2"):
+            assert res.headers["content-type"] == "font/woff2" and res.content[:4] == b"wOF2"
+    for name in ("/fonts/OFL.txt", "/page.token"):
+        assert get(served, name, token=None).status_code == 404
+
+
+def test_the_page_has_nothing_its_own_policy_would_stop(served):
+    html = get(served, "/", token=None).text
+    assert "<style" not in html and " style=" not in html and " onclick=" not in html
+    assert all("src=" in tag for tag in re.findall(r"<script[^>]*>", html))
+    # a view is in the address, and a browser scrolls to what has that id
+    for view in ("people", "turns", "allowed", "schedules", "files"):
+        assert f'id="view-{view}"' in html and f'id="{view}"' not in html
+
+
+def test_pictures_may_come_from_this_same_computer_and_nowhere_else():
+    # the house's menu shows its icons from the house's own port; a Host
+    # that is no plain name adds nothing to the policy
+    same = page.policy("127.0.0.1:8785")
+    assert "img-src 'self' data: http://127.0.0.1:* https://127.0.0.1:*;" in same
+    assert "script-src 'self';" in same and "connect-src 'self';" in same
+    for bad in (None, "", "*", "a b; script-src *", "x';:80", "[::1]:8785", "a\n:80"):
+        assert "img-src 'self' data:;" in page.policy(bad)
+
+
+def test_the_page_has_a_word_for_every_way_a_schedule_can_end():
+    from importlib.resources import files
+    script = files("dvara").joinpath("static", "page.js").read_text()
+    words = script[script.index("const LAST = {"):script.index("function scheduleRow(")]
+    for outcome in ("ok", "quiet", "failed", "needs_person", "timed_out", "busy", "held",
+                    "missed", "skipped", "interrupted", "running", "refused"):   # Samay's own
+        assert re.search(rf"\b{outcome}: \"", words), outcome
+
+
+def test_only_a_turn_that_went_wrong_is_marked_as_wrong():
+    import shutil
+    import subprocess
+    from importlib.resources import files
+    if not (node := shutil.which("node")):
+        pytest.skip("node is not installed")
+    script = files("dvara").joinpath("static", "page.js").read_text()
+    part = script[script.index("const ENDED = {"):script.index("function personRow(")]
+    kinds = subprocess.run([node, "-e", """
+        const capital = (s) => s[0].toUpperCase() + s.slice(1);
+        """ + part + """
+        for (const stop_reason of ["end_turn", "looked_back", "new", "cancelled", "held", "refused",
+                                   "error", "over_budget", "max_iterations", "some_new_way"])
+          console.log(stop_reason, ended({ stop_reason })[0] || "fine");
+        """], capture_output=True, text=True, timeout=20, check=True).stdout.split("\n")
+    assert dict(k.split() for k in kinds if k) == {
+        "end_turn": "fine", "looked_back": "fine", "new": "fine", "cancelled": "fine",
+        "held": "held", "refused": "bad", "error": "bad", "over_budget": "bad",
+        "max_iterations": "bad", "some_new_way": "bad"}
 
 
 def test_this_page_only_reads(served):

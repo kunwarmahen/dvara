@@ -1098,15 +1098,16 @@ dvara's page for owner:
   http://127.0.0.1:8785/#token=…
 ```
 
-Open the address. You'll see a card for each person with today's spend
-against their allowance, the agents and who may use them, and every turn,
-newest first, with its tools. A refused call is red. Each turn starts with
-the way it came in — **Telegram**, **Web**, **Samay** or **CLI** — and you
-can narrow the list by person, agent, or **Came by**
+Open the address. **People** has a row for each person: the line above it
+fills as they spend the day's allowance, and their last turns hang from
+it. **What they did** has every turn, newest first, with its tools. A
+refused call is red. Each turn says the way it came in (Telegram, Web,
+Samay or CLI), and you can narrow the list by **Person**, **Agent**, or
+**Came by**
 ([notes/36](notes/36-which-way-it-came-in.md)). `dvara runs --came-by samay`
 does the same in the terminal.
 
-At the top, **Waiting for you** shows what your agents are asking you
+At the top of every tab, **Waiting for you** shows what your agents are asking you
 right now, with **Allow** and **Refuse**. Pressing one is the same as
 pressing the button in your chat. Start the page with the door's token
 (`DVARA_TOKEN=... dvara page --as owner`) so it can pass your answer to
@@ -1115,12 +1116,13 @@ the running door. Only your own questions are shown.
 Two lines are drawn, and both are about other people. **Their words stay
 theirs**: your own turns show what you said and what the agent answered,
 and everyone else's show only the agent, the cost and the tools. **How to
-reach them stays theirs too**: the card says `reached on telegram`, not
+reach them stays theirs too**: the row says *on Telegram*, not
 their id. And the page changes nothing: to change who's served, edit the
 actors file, which the door re-reads on its own
 ([notes/29](notes/29-the-owners-page.md)).
 
-Further down are **Schedules** and **Files**. Schedules are each person's,
+**Who may do what** lists every standing yes, and **Schedules** and
+**Files** are the last two tabs. Schedules are each person's,
 in Samay's own words, with when each one runs next. Start the page with
 `dvara --samay PATH page` if `samay` isn't on PATH. Files are each
 person's folder with each agent: names, sizes and dates. Click one of

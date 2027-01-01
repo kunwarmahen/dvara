@@ -1133,12 +1133,14 @@ dvara's page for owner:
   http://127.0.0.1:8785/#token=…
 ```
 
-The page has a card for each person in the actors file (today's spend
-against their daily allowance, the past seven days, their agents, how
-they're reached), the agents and who may use each, and every turn newest
-first, filtered by person, agent or the way it came in (Telegram, Web,
-Samay, CLI), with the tools it called and the refused ones in red
-([notes/36](notes/36-which-way-it-came-in.md)).
+**People** has a row for each person in the actors file: today's spend
+against their daily allowance, the past seven days, their last turns,
+their agents and how they're reached. **What they did** has every turn,
+newest first, filtered by person, agent or the way it came in (Telegram,
+Web, Samay, CLI), with the tools it called and the refused ones in red
+([notes/36](notes/36-which-way-it-came-in.md)). Opened from Sarathi's
+page, it has the house's menu
+([notes/92](notes/92-the-houses-look.md)).
 
 * **What was said is shown only for your own turns** (`--as`, default
   `owner`). Everyone else's turns show their shape (agent, cost, tools,
@@ -1150,15 +1152,15 @@ Samay, CLI), with the tools it called and the refused ones in red
   the button in your chat. Start the page with `DVARA_TOKEN` set (the
   door's token, kept server-side) and, if the door isn't where `dvara
   status` says, `DVARA_URL`. Nobody else's questions appear.
-* **Each person's files**, folder by folder with each agent: names, sizes
+* **Files**: each person's, folder by folder with each agent: names, sizes
   and dates. Only your own open on the page, as text, inside the same
   walls as `/file` in the chat.
-* **Each person's schedules**, in Samay's own words: the sentence, when it
+* **Schedules**: each person's, in Samay's own words: the sentence, when it
   runs next, and how the last run ended. What a schedule asks for is
   shown only for yours. The page reads them with `samay list --json`
   (`dvara --samay PATH page`, `$DVARA_SAMAY`, or `samay` on PATH), and links
   to Samay's page for changes.
-* **Who may do what unasked**: every standing yes and what it was used
+* **Who may do what**: every standing yes and what it was used
   for, the same list as `dvara grants`, asked of Samay and Prahari at
   most once a minute (`dvara --prahari PATH page`, `$DVARA_PRAHARI`, or
   `prahari` on PATH) ([notes/85](notes/85-who-may-do-what.md)).
@@ -1853,7 +1855,7 @@ reads that person's key from `<state>/memory.json`
 | `telegram.py` | the long poll, the 4096-character cap and the button ([notes/07](notes/07-four-thousand-and-ninety-six.md)), which loses its buttons however the question ended ([notes/12](notes/12-taken-down-everywhere-it-went.md)), and the two under a turn that stopped to wait ([notes/16](notes/16-kept-for-when-you-are-back.md)); a person's file sent as a document ([notes/26](notes/26-the-file-itself.md)), a picture as a photo, falling back to a document, several pictures as one album ([notes/69](notes/69-a-picture-and-a-pdf.md)); an answer's Markdown as bold and italic, not asterisks ([notes/70](notes/70-bold-not-asterisks.md)); the `/` menu from `menu.py` ([notes/80](notes/80-one-menu-and-a-keep-button.md)); a question's picture sent as a photo above its buttons ([notes/32](notes/32-the-ring-in-the-chat.md)); **approve all for this task** under a question asked only because of a read ([notes/72](notes/72-asked-less-not-never.md)); a *Working…* message with a turn's last steps, and Keep / Not now under a skill offered ([notes/42](notes/42-seeing-the-work.md)); Keep / No under each fact a look back noticed, and Keep all / None of these, by the fact's mark, the buttons of what was answered taken away ([notes/81](notes/81-keep-on-every-road.md)); a reply to an old answer carries its conversation on, and `/chats` has a button for each ([notes/78](notes/78-carried-on-where-it-was-written.md)); each topic of a private chat with topics on its own conversation, answered inside it, the chat itself when Telegram refuses the topic ([notes/82](notes/82-a-topic-is-a-conversation.md)); a notice's `taps` (a routine's Yes and No) side by side, a press sending its word ([notes/83](notes/83-routines-from-the-chat.md)) |
 | `outbox.py` | replies the Telegram bot owes, written down so a restart can finish sending them or say they were never answered ([notes/13](notes/13-a-reply-that-is-owed.md)) |
 | `claim.py` | one dvara per state directory, and why ([notes/09](notes/09-a-process-you-walk-away-from.md)); who holds it, read without taking it ([notes/23](notes/23-is-the-door-open.md)) |
-| `page.py`, `static/` | `dvara page`: the owner's page. People, today's spend, agents and every turn, read from the actors file and the ledger; words only for the owner's own turns, channels by kind; each turn labelled and filtered by the way it came in ([notes/36](notes/36-which-way-it-came-in.md)); the owner's own questions and held turns answered through the running door; each person's files by name (the owner's opened) and schedules in Samay's words; its own token ([notes/29](notes/29-the-owners-page.md)) |
+| `page.py`, `static/` | `dvara page`: the owner's page. People, today's spend, agents and every turn, read from the actors file and the ledger; words only for the owner's own turns, channels by kind; each turn labelled and filtered by the way it came in ([notes/36](notes/36-which-way-it-came-in.md)); the owner's own questions and held turns answered through the running door; each person's files by name (the owner's opened) and schedules in Samay's words; its own token ([notes/29](notes/29-the-owners-page.md)); `house.css`, `house.js` and `fonts/` are shared by the house's pages ([notes/92](notes/92-the-houses-look.md)) |
 | `status.py` | `dvara status --json`: is it serving, where, and what it would serve, asked of the lock ([notes/23](notes/23-is-the-door-open.md)) |
 | `version.py` | `dvara --version` and status's `"version"`: the day of the last commit and that day's count (2026.10.25.3), with the commit; from git, else the VERSION file `sarathi image` writes |
 | `keeps.py` | `dvara keeps --json` (`dvara.keeps.v1`): where the agents, the actors file, the rules and the state are, asked with the same folders as `status`, for Sarathi's `sarathi backup`; people's browser caches, the folder's lock and the page's answers read aloud (`voice-cache`) left out, nothing opened; `dvara keeps --rehome OLD NEW` after a restore on a new home: the actors file's, the rules' and `signins.json`'s paths moved, and each person's Setu folder asked to move its own (`setu keeps --rehome`) |

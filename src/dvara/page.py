@@ -75,7 +75,7 @@ and kept in the state folder (readable by you alone), printed after a
 door's token can speak as anyone in the actors file, so it never goes to
 a browser.
 
-NOTHING RUNS INLINE. Three static files, a policy that allows scripts
+NOTHING RUNS INLINE. A few static files, a policy that allows scripts
 only from the page's own address, every value drawn as text, and
 ``frame-ancestors 'self'``: no other site can frame it.
 
@@ -91,6 +91,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import secrets
 import threading
 from datetime import UTC, datetime, timedelta
@@ -130,11 +131,27 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/index.html": ("index.html", "text/html; charset=utf-8"),
           "/page.js": ("page.js", "text/javascript; charset=utf-8"),
           "/page.css": ("page.css", "text/css; charset=utf-8"),
-          "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+          "/house.css": ("house.css", "text/css; charset=utf-8"),
+          "/house.js": ("house.js", "text/javascript; charset=utf-8"),
+          "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+          **{f"/fonts/{n}.woff2": (f"fonts/{n}.woff2", "font/woff2")
+             for n in ("mulish", "cormorant", "tiro-titles", "noto-hindi")}}
 
-POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; "
-          "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
-          "form-action 'none'; frame-ancestors 'self'")
+#: A name or an IPv4 address a request's Host may say (no port, no brackets).
+_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?"
+HOST_RE = re.compile(rf"^{_LABEL}(?:\.{_LABEL})*$")
+
+
+def policy(host: str | None = None) -> str:
+    """Who may load the page's parts: itself, and pictures as data.
+    ``host`` is the name the page was reached by: pictures may also come
+    from that same computer, whatever the port, for the house's menu
+    (house.js) and its icons. Nothing but pictures may."""
+    name = (host or "").rsplit(":", 1)[0].lower()
+    house = f" http://{name}:* https://{name}:*" if HOST_RE.fullmatch(name) else ""
+    return ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
+            f"connect-src 'self'; img-src 'self' data:{house}; base-uri 'none'; "
+            "form-action 'none'; frame-ancestors 'self'")
 
 
 def page_token(state: Path) -> str:
@@ -607,14 +624,15 @@ def _handler(server: PageServer):
         def log_message(self, *_a: Any) -> None:
             pass
 
-        def _send(self, code: int, body: bytes, kind: str) -> None:
+        def _send(self, code: int, body: bytes, kind: str,
+                  keep: str = "no-store") -> None:
             self.send_response(code)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", keep)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
-            self.send_header("Content-Security-Policy", POLICY)
+            self.send_header("Content-Security-Policy", policy(self.headers.get("Host")))
             self.end_headers()
             self.wfile.write(body)
 
@@ -626,7 +644,7 @@ def _handler(server: PageServer):
             if method == "GET" and url.path in STATIC:
                 name, kind = STATIC[url.path]
                 return self._send(200, files("dvara").joinpath("static", name).read_bytes(),
-                                  kind)
+                                  kind, "max-age=604800" if kind == "font/woff2" else "no-store")
             if not url.path.startswith("/api/"):
                 return self._json(404, {"detail": "not found"})
             offered = self.headers.get("Authorization", "")
