@@ -193,6 +193,12 @@ def test_the_command_refuses_an_owner_not_in_the_file(door, capsys):
     assert code == 2 and "nobody" in capsys.readouterr().err
 
 
+def test_no_option_before_the_command_can_swallow_one_after_it():
+    # An older 3.12 took `page --as` for `--ask` cut short and refused it.
+    from dvara.cli import build_parser
+    assert build_parser().allow_abbrev is False
+
+
 # ---- answering, through the door -------------------------------------------
 
 

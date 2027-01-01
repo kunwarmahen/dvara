@@ -83,6 +83,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dvara",
         description="the door your agents live behind",
+        # An older Python 3.12 (Ubuntu 24.04's own is 3.12.3) reads a
+        # command's --as as --ask or --ask-timeout cut short, and refuses it
+        allow_abbrev=False,
     )
     parser.add_argument("--version", action=version.Show)
     parser.add_argument("--root", default=os.environ.get("DVARA_ROOT", DEFAULT_ROOT),

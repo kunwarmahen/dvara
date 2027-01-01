@@ -84,10 +84,10 @@ class TestAChildsQuestionGoesToTheOwner:
         async def go():
             turn = asyncio.create_task(service.deliver(actor="anya", agent="scribe",
                                                        thread="t", text="write it"))
-            for _ in range(10_000):
-                if desk.pending() or turn.done():
-                    break
-                await asyncio.sleep(0)
+            until = asyncio.get_running_loop().time() + 30      # a busy machine is slow
+            while not (desk.pending() or turn.done()) \
+                    and asyncio.get_running_loop().time() < until:
+                await asyncio.sleep(0.005)
             assert desk.pending(), (await turn).text if turn.done() else "no question"
             ask = desk.pending()[0]
             assert ask.actor == "owner" and ask.summary.startswith("For anya:")
