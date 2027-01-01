@@ -1,5 +1,7 @@
 # dvara — the door your agents live behind
 
+[![tests](https://github.com/kunwarmahen/dvara/actions/workflows/tests.yml/badge.svg)](https://github.com/kunwarmahen/dvara/actions/workflows/tests.yml)
+
 [Yantra](https://github.com/kunwarmahen/yantra) makes an agent you can
 name, hand to someone, meter and gate: a directory with an `agent.toml`
 in it. **dvara is where those directories live once you stop watching

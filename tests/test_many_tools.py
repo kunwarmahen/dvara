@@ -24,6 +24,8 @@ from tests.conftest import calls, says, write_package
 
 @pytest.fixture(autouse=True)
 def selection_as_shipped(monkeypatch):
+    # the browser's tools take the built-in ones past twenty
+    pytest.importorskip("playwright", reason="needs the browse extra (uv sync --all-extras)")
     monkeypatch.delenv("YANTRA_TOOLS_PER_TURN", raising=False)
 
 

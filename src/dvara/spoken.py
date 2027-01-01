@@ -615,4 +615,4 @@ def voice_words(choices: Choices, actor: str, default: str | None, text: str,
     choices.set(actor, picked)
     now = choices.choice(actor, default)
     lead = "Back to what's set for you: " if picked is None else "From now on, "
-    return f"{lead}{_TOLD[now]}.{cannot}"
+    return f"{lead}{_TOLD[now]}.{cannot if now != 'off' else ''}"
