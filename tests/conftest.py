@@ -58,6 +58,15 @@ def seal_ambient_env(monkeypatch):
     monkeypatch.setenv("YANTRA_TOOLS_PER_TURN", "0")
 
 
+@pytest.fixture(autouse=True)
+def private_state_home(tmp_path_factory, monkeypatch):
+    """Yantra keeps its usage file, conversations and memory under
+    $XDG_STATE_HOME. Without this, every scripted turn here was written
+    into the real usage file of whoever ran the suite: hundreds of turns
+    and made-up dollars, counted against the house's day."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state")))
+
+
 class ScriptedProvider(Provider):
     """Answers from a list; raises when the loop asks for one more."""
 
